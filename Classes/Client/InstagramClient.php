@@ -18,7 +18,7 @@ class InstagramClient
 
     private readonly string $accessToken;
 
-    public function __construct(private readonly RequestFactory $requestFactory, private readonly LoggerInterface $logger,)
+    public function __construct(private readonly RequestFactory $requestFactory, private readonly LoggerInterface $logger)
     {
         //@phpstan-ignore-next-line classConstant.internalInterface
         $configurationManager = GeneralUtility::makeInstance(ConfigurationManagerInterface::class);

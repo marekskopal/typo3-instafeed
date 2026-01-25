@@ -6,6 +6,7 @@ namespace MarekSkopal\MsInstafeed\Controller;
 
 use MarekSkopal\MsInstafeed\Domain\Model\Post;
 use MarekSkopal\MsInstafeed\Domain\Repository\InstafeedRepository;
+use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
@@ -20,7 +21,7 @@ class InstafeedController extends ActionController
     {
     }
 
-    public function listAction(): void
+    public function listAction(): ResponseInterface
     {
         /** @var array{limit?: int|numeric-string} */
         $settings = $this->settings['list'];
@@ -44,5 +45,7 @@ class InstafeedController extends ActionController
         }
 
         $this->view->assign('posts', $posts);
+
+        return $this->htmlResponse();
     }
 }
