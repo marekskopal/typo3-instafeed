@@ -8,8 +8,8 @@ use TYPO3\CMS\Extbase\Utility\ExtensionUtility;
 defined('TYPO3') or die();
 
 ExtensionUtility::configurePlugin(
-	'MsReference',
-	'Reference',
+	'MsInstafeed',
+	'Instafeed',
 	[
 		InstafeedController::class => 'list',
 	],
