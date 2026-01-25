@@ -10,10 +10,10 @@ $EM_CONF[$_EXTKEY] = [
     'internal' => '',
     'createDirs' => '',
     'clearCacheOnLoad' => 0,
-    'version' => '2.1.1',
+    'version' => '3.0.0',
     'constraints' => [
         'depends' => [
-            'typo3' => '10.4',
+            'typo3' => '13.4.0-14.4.99',
         ],
         'conflicts' => [
         ],
