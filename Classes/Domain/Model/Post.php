@@ -21,7 +21,7 @@ readonly class Post
     ) {
     }
 
-    public function getImage(): File
+    public function getImage(): ?File
     {
         $resourceFactory = GeneralUtility::makeInstance(ResourceFactory::class);
         return $resourceFactory->getFileObject($this->imageUid);

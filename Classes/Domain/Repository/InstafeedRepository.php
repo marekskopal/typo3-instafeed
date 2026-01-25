@@ -4,106 +4,82 @@ declare(strict_types=1);
 
 namespace MarekSkopal\MsInstafeed\Domain\Repository;
 
+use MarekSkopal\MsInstafeed\Client\InstagramClient;
 use MarekSkopal\MsInstafeed\Domain\Model\Post;
-use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerAwareTrait;
+use MarekSkopal\MsInstafeed\Dto\MediaItem;
 use TYPO3\CMS\Core\Resource\Enum\DuplicationBehavior;
-use TYPO3\CMS\Core\Resource\ResourceFactory;
+use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Extbase\Configuration\ConfigurationManagerInterface;
 
-class InstafeedRepository implements LoggerAwareInterface
+class InstafeedRepository
 {
-    use LoggerAwareTrait;
-
-    private readonly \RestClient $client;
-
-    public function __construct(private readonly StorageRepository $storageRepository)
+    public function __construct(private readonly InstagramClient $client, private readonly StorageRepository $storageRepository,)
     {
-        $configurationManager = GeneralUtility::makeInstance(ConfigurationManagerInterface::class);
-        $settings = $configurationManager->getConfiguration(ConfigurationManagerInterface::CONFIGURATION_TYPE_SETTINGS, 'MsInstafeed');
-
-        $this->client = new \RestClient([
-            'base_url' => 'https://graph.instagram.com/',
-            'user_agent' => 'ms_instafeed',
-            'parameters' => [
-                'access_token' => $settings['accessToken']
-            ],
-        ]);
     }
 
     /** @return list<Post> */
     public function findPosts(?int $limit = null): array
     {
-        $parameters = [
-            'fields' => 'id,caption,comments_count,like_count,media_type,media_url,permalink,username,timestamp'
-        ];
-
-        if ($limit > 0) {
-            $parameters['limit'] = $limit;
-        }
-
         $posts = [];
 
-        try {
-            $response = $this->client->get('me/media', $parameters);
-            $mediaItems = $response->decode_response();
+        $mediaItemsResponse = $this->client->getMediaItems($limit);
 
-            if (isset($mediaItems->error)) {
-                $this->logger->error('Instagram feed can\'t be loaded. - ' . $mediaItems->error->message);
+        foreach ($mediaItemsResponse->data as $mediaItem) {
+            $post = $this->createPostFromMediaItem($mediaItem);
+
+            if ($post === null) {
+                continue;
             }
 
-            if (isset($mediaItems->data)) {
-                foreach ($mediaItems->data as $mediaItem) {
-                    $post = $this->createPostFromMediaItem($mediaItem);
-
-                    if ($post === null) {
-                        continue;
-                    }
-
-                    $posts[] = $post;
-                }
-            }
-        } catch (\RestClientException $exception) {
-            $this->logger->warning('Instagram feed can\'t be loaded. - ' . $exception->getMessage());
+            $posts[] = $post;
         }
 
         return $posts;
     }
 
-    private function createPostFromMediaItem(\stdClass $mediaItem): ?Post
+    private function createPostFromMediaItem(MediaItem $mediaItem): ?Post
     {
-        if (!isset($mediaItem->media_url)) {
+        $imageFile = $this->createImageFromMediaItem($mediaItem);
+        if ($imageFile === null) {
             return null;
         }
-
-        $tempFile = GeneralUtility::tempnam('ms_instafeed_' . $mediaItem->id . '_');
-        GeneralUtility::writeFile($tempFile, file_get_contents($mediaItem->media_url));
-
-        $storage = $this->storageRepository->getDefaultStorage();
-
-        if (!$storage->hasFolder('ms_instafeed')) {
-            $folder = $storage->createFolder('ms_instafeed');
-        } else {
-            $folder = $storage->getFolder('ms_instafeed');
-        }
-
-        $imageFile = $storage->addFile(
-            localFilePath: $tempFile,
-            targetFolder: $folder,
-            targetFileName: 'ms_instafeed_' . $mediaItem->id . '.jpg',
-            conflictMode: DuplicationBehavior::REPLACE
-        );
 
         return new Post(
             id: $mediaItem->id,
             username: $mediaItem->username,
-            imageUid: $imageFile->uid,
+            imageUid: $imageFile->getUid(),
             link: $mediaItem->permalink,
-            createdTime: new \DateTimeImmutable($mediaItem->timestamp),
-            caption: $mediaItem->caption,
+            createdTime: $mediaItem->timestamp,
+            caption: $mediaItem->caption ?? '',
         );
     }
 
+    private function createImageFromMediaItem(MediaItem $mediaItem): ?File
+    {
+        if ($mediaItem->mediaUrl === null) {
+            return null;
+        }
+
+        $tempFile = GeneralUtility::tempnam('ms_instafeed_' . $mediaItem->id . '_');
+        $tempFileContents = file_get_contents($mediaItem->mediaUrl);
+        if ($tempFileContents === false) {
+            return null;
+        }
+        GeneralUtility::writeFile($tempFile, $tempFileContents);
+
+        $storage = $this->storageRepository->getDefaultStorage();
+        if ($storage === null) {
+            return null;
+        }
+
+        $folder = !$storage->hasFolder('ms_instafeed') ? $storage->createFolder('ms_instafeed') : $storage->getFolder('ms_instafeed');
+
+        return $storage->addFile(
+            localFilePath: $tempFile,
+            targetFolder: $folder,
+            targetFileName: 'ms_instafeed_' . $mediaItem->id . '.jpg',
+            conflictMode: DuplicationBehavior::REPLACE,
+        );
+    }
 }
