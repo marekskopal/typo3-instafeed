@@ -23,7 +23,7 @@ class InstafeedController extends ActionController
 
     public function listAction(): ResponseInterface
     {
-        /** @var array{limit?: int|numeric-string} */
+        /** @var array{limit?: int|numeric-string} $settings */
         $settings = $this->settings['list'];
 
         $limit = null;
