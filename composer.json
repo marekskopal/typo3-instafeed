@@ -1,7 +1,7 @@
 {
     "name": "marekskopal/typo3-instafeed",
     "type": "typo3-cms-extension",
-    "description": "Basic instagram feed plugin for TYPO3 CMS",
+    "description": "Instafeed - Basic instagram feed plugin for TYPO3 CMS",
     "keywords": [
       "TYPO3",
       "instagram"
@@ -37,7 +37,11 @@
     },
     "extra": {
         "typo3/cms": {
-            "extension-key": "ms_instafeed"
+            "extension-key": "ms_instafeed",
+            "version": "3.0.0",
+            "Package": {
+                "providesPackages": {}
+            }
         }
     },
     "config": {
